@@ -3,7 +3,7 @@
   "flattened": false,
   "friendly_name": "automatic proposal checks",
   "mission_id": "01M78W2CW8Y0668PMFTEMMH5Q1",
-  "mission_number": null,
+  "mission_number": 8,
   "mission_slug": "automatic-proposal-checks-01M78W2C",
   "mission_type": "software-dev",
   "purpose_context": "This mission advances automatic proposal checks on codex/automatic-proposal-checks so stakeholders can track the work from mission creation onward.",
