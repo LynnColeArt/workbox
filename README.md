@@ -25,6 +25,17 @@ Earlier documentation described the SQLite database as a collaboration record. T
 
 For development commands and the acceptance contract, see [docs/development-and-acceptance.md](docs/development-and-acceptance.md).
 
+## Workbox addresses
+
+Paste a `workbox://` address into the header or the `/open` page. The same
+addresses can be read through MCP resources. Examples include
+`workbox://dashboard`, `workbox://explore`, `workbox://project/<id>/code`,
+`workbox://project/<id>/issues`, and `workbox://project/<id>/proposals`.
+Issue filters and continuation cursors, proposal offsets, and Explore snapshot
+tokens stay with the address when moving between browser and MCP reads.
+Browser and MCP issue reads use the configured Workbox page size (10 by default).
+Native OS protocol handlers and macOS/Windows qualification remain deferred.
+
 ## Documentation
 
 - [docs/development-and-acceptance.md](docs/development-and-acceptance.md) - authority model, supported commands, test map, and the retired-guidance record.

@@ -79,6 +79,10 @@ test("parses code, issue, and proposal addresses, including legacy task links", 
 });
 
 test("rejects retired memory addresses, unsafe paths, and unknown schemes", () => {
+  for (const query of ["offset=-1", "offset=1.5", "offset=9007199254740992", "hintOffset=nope", "hintOffset=", "offset=1e2"]) {
+    assert.equal(failure(`workbox://project/demo/proposals?${query}`).code, "invalid_address");
+  }
+  assert.equal(failure("workbox://project/demo/issues?status=unknown").code, "invalid_address");
   assert.equal(failure("https://example.invalid/project/demo").code, "invalid_scheme");
   assert.equal(failure("workbox://project/workbox-demo/memory").code, "retired");
   assert.equal(failure("workbox://project/workbox-demo/code?path=../secret").code, "invalid_address");

@@ -6,6 +6,7 @@ import { readCode, type CodeQuery } from "./code-browser";
 import { issueResult, readIssueDetail, readIssueList } from "./issues";
 import { listProposalLineages, resolveProposalDetail } from "./proposal-detail";
 import { parseWorkboxAddress, type WorkboxAddressError, type WorkboxAddressTarget } from "./address";
+import { workboxPageSize } from "./list-settings";
 
 export interface WorkboxResourceDescription {
   uri: string;
@@ -67,14 +68,17 @@ export async function readWorkboxResource(db: DatabaseSync, input: string): Prom
       case "code":
         return { ok: true, target, data: readCode(db, project.id, target.query as CodeQuery) };
       case "issues":
-        return { ok: true, target, data: issueResult(await readIssueList(project, { action: "list", status: "all", limit: 50 })) };
+        return { ok: true, target, data: issueResult(await readIssueList(project, {
+          ...target.query, action: "list", status: target.query.status ?? "open", limit: workboxPageSize(),
+        })) };
       case "issue":
-        // Continue comments by passing the response's nextCursor as ?cursor=.
+        // Preserve the browser's page size and independent history cursors.
         return { ok: true, target, data: issueResult(await readIssueDetail(project, {
-          action: "detail", issueId: Number(target.selector), limit: 50, cursor: target.cursor,
+          action: "detail", issueId: Number(target.selector), limit: workboxPageSize(),
+          cursor: target.cursor, revisionCursor: target.revisionCursor,
         })) };
       case "proposals":
-        return { ok: true, target, data: await listProposalLineages(db, project, 0) };
+        return { ok: true, target, data: await listProposalLineages(db, project, target.offset, undefined, target.hintOffset) };
       case "proposal":
         return { ok: true, target, data: await resolveProposalDetail(db, project, target.candidateId, target.mode) };
     }

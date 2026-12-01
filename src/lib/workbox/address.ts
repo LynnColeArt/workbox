@@ -13,14 +13,21 @@ export interface WorkboxCodeQuery {
   commit?: string;
 }
 
+export interface WorkboxIssueQuery {
+  q?: string;
+  label?: string;
+  status?: "open" | "closed" | "all";
+  cursor?: string;
+}
+
 export type WorkboxAddressTarget =
   | { kind: "dashboard"; uri: string; href: string }
   | { kind: "explore"; uri: string; href: string; query: WorkboxExploreQuery }
   | { kind: "project"; uri: string; href: string; projectId: string }
   | { kind: "code"; uri: string; href: string; projectId: string; query: WorkboxCodeQuery }
-  | { kind: "issues"; uri: string; href: string; projectId: string }
-  | { kind: "issue"; uri: string; href: string; projectId: string; selector: string; cursor?: string }
-  | { kind: "proposals"; uri: string; href: string; projectId: string }
+  | { kind: "issues"; uri: string; href: string; projectId: string; query: WorkboxIssueQuery }
+  | { kind: "issue"; uri: string; href: string; projectId: string; selector: string; cursor?: string; revisionCursor?: string }
+  | { kind: "proposals"; uri: string; href: string; projectId: string; offset: number; hintOffset: number }
   | { kind: "proposal"; uri: string; href: string; projectId: string; candidateId: string; mode: "exact" | "lineage" };
 
 export interface WorkboxAddressError {
@@ -70,13 +77,15 @@ function codeUri(projectId: string, query: WorkboxCodeQuery): string {
 }
 
 function issueAddress(projectId: string, selector: string, query: URLSearchParams): ParseResult {
-  const unknown = unknownQueryKey(query, ["cursor"]);
+  const unknown = unknownQueryKey(query, ["cursor", "revisionCursor"]);
   if (unknown) return fail("invalid_address", `Unsupported issue parameter '${unknown}'.`);
   const cursor = query.get("cursor") || undefined;
-  const suffix = queryString({ cursor });
+  const revisionCursor = query.get("revisionCursor") || undefined;
+  const suffix = queryString({ cursor, revisionCursor });
   return ok({
     kind: "issue", projectId, selector,
     ...(cursor === undefined ? {} : { cursor }),
+    ...(revisionCursor === undefined ? {} : { revisionCursor }),
     uri: `workbox://project/${projectId}/issues/${selector}${suffix}`,
     href: `/p/${encodeURIComponent(projectId)}/issue/${encodeURIComponent(selector)}${suffix}`,
   });
@@ -192,8 +201,18 @@ export function parseWorkboxAddress(input: string): ParseResult {
   if (section === "pipelines") return fail("unsupported", "Pipeline addresses are not supported by the shared resolver.");
 
   if (section === "issues" && segments.length === 3) {
-    if (query.toString()) return fail("invalid_address", "Issue addresses do not accept query parameters.");
-    return ok({ kind: "issues", uri: `workbox://project/${projectId}/issues`, href: `/p/${encodeURIComponent(projectId)}/issues`, projectId });
+    const unknown = unknownQueryKey(query, ["q", "label", "status", "cursor"]);
+    if (unknown) return fail("invalid_address", `Unsupported issue list parameter '${unknown}'.`);
+    const status = query.get("status") || undefined;
+    if (status !== undefined && status !== "open" && status !== "closed" && status !== "all") {
+      return fail("invalid_address", "Issue status must be open, closed, or all.");
+    }
+    const target: WorkboxIssueQuery = {
+      q: query.get("q") || undefined, label: query.get("label") || undefined,
+      status, cursor: query.get("cursor") || undefined,
+    };
+    const suffix = queryString({ ...target });
+    return ok({ kind: "issues", uri: `workbox://project/${projectId}/issues${suffix}`, href: `/p/${encodeURIComponent(projectId)}/issues${suffix}`, projectId, query: target });
   }
 
   if ((section === "issues" || section === "issue") && segments.length === 4) {
@@ -228,8 +247,22 @@ export function parseWorkboxAddress(input: string): ParseResult {
 
   if (section === "proposals" || section === "proposal") {
     if (segments.length === 3 && section === "proposals") {
-      if (query.toString()) return fail("invalid_address", "Proposal lists do not accept query parameters.");
-      return ok({ kind: "proposals", uri: `workbox://project/${projectId}/proposals`, href: `/p/${encodeURIComponent(projectId)}/proposals`, projectId });
+      const unknown = unknownQueryKey(query, ["offset", "hintOffset"]);
+      if (unknown) return fail("invalid_address", `Unsupported proposal list parameter '${unknown}'.`);
+      const offsets: Record<"offset" | "hintOffset", number> = { offset: 0, hintOffset: 0 };
+      for (const key of ["offset", "hintOffset"] as const) {
+        const value = query.get(key);
+        if (value === null) continue;
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+          return fail("invalid_address", `Proposal ${key} must be a nonnegative integer.`);
+        }
+        offsets[key] = Number(value);
+      }
+      const suffix = queryString({
+        offset: query.has("offset") ? offsets.offset : undefined,
+        hintOffset: query.has("hintOffset") ? offsets.hintOffset : undefined,
+      });
+      return ok({ kind: "proposals", uri: `workbox://project/${projectId}/proposals${suffix}`, href: `/p/${encodeURIComponent(projectId)}/proposals${suffix}`, projectId, ...offsets });
     }
     if (segments.length === 4) {
       const proposalId = PROPOSAL_ID.exec(segments[3]);
