@@ -166,5 +166,69 @@
     "failed": 1,
     "skipped": 0,
     "failure": "tests/proposal-detail-web.test.ts:112 expects 2 signed events; native protocol yields 8. Requires semantic reconciliation, not blindly relaxing the count."
+  },
+  "integrated_pull_requests": [
+    {
+      "number": 42,
+      "merged_at": "2026-11-21T20:45:21Z",
+      "merge_commit": "da3cbd5297708b44aa5458fa3085aad81806ed76",
+      "head": "3bd8590a7facee08ddd0e60f2f3372dc38644f29"
+    },
+    {
+      "number": 39,
+      "merged_at": "2026-11-21T20:54:02Z",
+      "merge_commit": "dcb12550c5b3d0b86df0db57d49a79956f2df10d",
+      "head": "da3cbd5297708b44aa5458fa3085aad81806ed76"
+    },
+    {
+      "number": 34,
+      "merged_at": "2026-11-21T19:50:52Z",
+      "merge_commit": "d7f8faf289441cf76ee3a00a61c4342b9a1b087e",
+      "head": "19bb8b12d71e0ac6c6748a462f424ddeb9c899c1"
+    },
+    {
+      "number": 31,
+      "merged_at": "2026-11-21T20:00:06Z",
+      "merge_commit": "1f69bdaebe1c111cbdd870e15524f07cbb3c9a43",
+      "head": "d7f8faf289441cf76ee3a00a61c4342b9a1b087e"
+    },
+    {
+      "number": 21,
+      "merged_at": "2026-11-20T01:15:47Z",
+      "merge_commit": "a87940b784521ef8696bc3084cf80221e9bffb78",
+      "head": "b8649fff0ac05f9b4f73972890bf20b1ebca63f1"
+    },
+    {
+      "number": 18,
+      "merged_at": "2026-12-01T07:34:00Z",
+      "merge_commit": "a3d3417084942d6a124166170b70a58da6d45da5",
+      "head": "dcb12550c5b3d0b86df0db57d49a79956f2df10d"
+    },
+    {
+      "number": 15,
+      "merged_at": "2026-11-19T21:13:12Z",
+      "merge_commit": "c91557da64df43fbe9e2bd6c738cdd518628be50",
+      "head": "fbe92da9382f2cdff2c0e00c3d28513aaf2fef6d"
+    },
+    {
+      "number": 10,
+      "merged_at": "2026-11-19T10:57:19Z",
+      "merge_commit": "a80229236969fd1f4f50b3811bc69bc7ad8fa819",
+      "head": "2d847c1645c6a7a0c113bae0e90c940f07522404"
+    },
+    {
+      "number": 9,
+      "merged_at": "2026-11-19T09:53:46Z",
+      "merge_commit": "97e0a4d329c8b64ab36f4470dd0f4e4597664298",
+      "head": "2c777db564fd28922c7f0f29fdc15df5c9910a84"
+    }
+  ],
+  "cutover": {
+    "date": "2026-12-05",
+    "source_queue": "GitHub historical records only; legacy dispatch labels removed",
+    "superseded_attempts": 9,
+    "remaining_github_acceptance_records": 10,
+    "native_execution_requirements": 4,
+    "deferred_native_requirements": 1
   }
 }
