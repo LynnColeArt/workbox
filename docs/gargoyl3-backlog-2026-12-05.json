@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-05",
+  "baseline": "8c3f97c",
+  "archive": "sha256:57659b2edbdda6fa83fe28e36e396d3bc4695b722ae7a0a7174a062db9d0084a",
+  "history": {
+    "issues": 37,
+    "comments": 808
+  },
+  "rows": [
+    {
+      "source": 46,
+      "title": "[Factory rework] PR #18: resolve independent findings",
+      "url": "https://github.com/LynnColeArt/workbox/issues/46",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 45,
+      "title": "[Factory review] PR #18: [Fleet] Rebase workbox:// links onto current Hubnot read services",
+      "url": "https://github.com/LynnColeArt/workbox/issues/45",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 41,
+      "title": "[Factory rework] PR #39: resolve independent findings",
+      "url": "https://github.com/LynnColeArt/workbox/issues/41",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 38,
+      "title": "[Factory rework] PR #18: resolve independent findings",
+      "url": "https://github.com/LynnColeArt/workbox/issues/38",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 37,
+      "title": "[Factory review] PR #18: [Fleet] Rebase workbox:// links onto current Hubnot read services",
+      "url": "https://github.com/LynnColeArt/workbox/issues/37",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 33,
+      "title": "[Factory rework] PR #31: resolve independent findings",
+      "url": "https://github.com/LynnColeArt/workbox/issues/33",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 30,
+      "title": "[Programme] Deliver guided proposal creation and native collaboration acceptance",
+      "url": "https://github.com/LynnColeArt/workbox/issues/30",
+      "disposition": "native-execution-requirement",
+      "program": 30,
+      "hubnot_requirement": "sha256:dcc8963a06987be24942c91b42e4b2fa4ca54e29a0402843b24b80aa1ef066a9"
+    },
+    {
+      "source": 29,
+      "title": "[Programme] Deliver interrupted migration, offline PR review and acceptance",
+      "url": "https://github.com/LynnColeArt/workbox/issues/29",
+      "disposition": "native-execution-requirement",
+      "program": 29,
+      "hubnot_requirement": "sha256:d06dd6612ef074d975f4a59827e73837c6bcb0fc3ef9e204d4718013ab3c5966"
+    },
+    {
+      "source": 28,
+      "title": "Add real interrupted-migration and offline-review acceptance executor",
+      "url": "https://github.com/LynnColeArt/workbox/issues/28",
+      "disposition": "acceptance-covered-by-program",
+      "program": 29,
+      "hubnot_requirement": "sha256:d06dd6612ef074d975f4a59827e73837c6bcb0fc3ef9e204d4718013ab3c5966"
+    },
+    {
+      "source": 27,
+      "title": "Add guided branch selection for native proposal creation",
+      "url": "https://github.com/LynnColeArt/workbox/issues/27",
+      "disposition": "acceptance-covered-by-program",
+      "program": 30,
+      "hubnot_requirement": "sha256:dcc8963a06987be24942c91b42e4b2fa4ca54e29a0402843b24b80aa1ef066a9"
+    },
+    {
+      "source": 26,
+      "title": "Finish pinned native/browser conformance repairs from clean main",
+      "url": "https://github.com/LynnColeArt/workbox/issues/26",
+      "disposition": "native-execution-requirement",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 25,
+      "title": "Correct reviewed Workbox deep-link defects on PR #18",
+      "url": "https://github.com/LynnColeArt/workbox/issues/25",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 23,
+      "title": "[Factory review] PR #18: [Fleet] Rebase workbox:// links onto current Hubnot read services",
+      "url": "https://github.com/LynnColeArt/workbox/issues/23",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 19,
+      "title": "[Factory review] PR #18: [Fleet] Rebase workbox:// links onto current Hubnot read services",
+      "url": "https://github.com/LynnColeArt/workbox/issues/19",
+      "disposition": "superseded-integrated-review-chain",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 17,
+      "title": "Repair the two remaining pinned Hubnot browser conformance regressions",
+      "url": "https://github.com/LynnColeArt/workbox/issues/17",
+      "disposition": "acceptance-covered-by-program",
+      "program": 26,
+      "hubnot_requirement": "sha256:c17e856df32385522dcaddf61b6118f4db7e5c0715c390c18562cd0b8397c53e"
+    },
+    {
+      "source": 5,
+      "title": "Qualify a reproducible Linux Workbox package and first run",
+      "url": "https://github.com/LynnColeArt/workbox/issues/5",
+      "disposition": "native-execution-requirement",
+      "program": 5,
+      "hubnot_requirement": "sha256:16d519ad1993c26f39ae9aa7a08925e293262c18cf9fd14980a0d30571cd5672"
+    },
+    {
+      "source": 2,
+      "title": "Qualify offline migrations and imported pull request review",
+      "url": "https://github.com/LynnColeArt/workbox/issues/2",
+      "disposition": "acceptance-covered-by-program",
+      "program": 29,
+      "hubnot_requirement": "sha256:d06dd6612ef074d975f4a59827e73837c6bcb0fc3ef9e204d4718013ab3c5966"
+    },
+    {
+      "source": 3,
+      "title": "Qualify native collaboration against a pinned Hubnot version",
+      "url": "https://github.com/LynnColeArt/workbox/issues/3",
+      "disposition": "acceptance-covered-by-program",
+      "program": 30,
+      "hubnot_requirement": "sha256:dcc8963a06987be24942c91b42e4b2fa4ca54e29a0402843b24b80aa1ef066a9"
+    },
+    {
+      "source": 1,
+      "title": "Verify Workbox deep links in Safari on macOS (DL-002)",
+      "url": "https://github.com/LynnColeArt/workbox/issues/1",
+      "disposition": "deferred-macos",
+      "program": 1,
+      "hubnot_requirement": "sha256:7cce97ab80e2cf4403d74242f4d0157781ea714cb6caa1ec7ad6736e70e8b915"
+    }
+  ],
+  "baseline_checks": {
+    "tests": 141,
+    "passed": 140,
+    "failed": 1,
+    "skipped": 0,
+    "failure": "tests/proposal-detail-web.test.ts:112 expects 2 signed events; native protocol yields 8. Requires semantic reconciliation, not blindly relaxing the count."
+  }
+}

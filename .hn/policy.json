@@ -1,0 +1,15 @@
+{
+  "version": "hn.policy/0",
+  "maintainers": ["6a81c6d86859eee6022a948470d30875fc61cf7dddc01815284c8a30efffa7f1"],
+  "proposals": {
+    "requiredApprovals": 1,
+    "requiredAccepts": 1,
+    "trustedReviewers": ["ecc61475ad31dfee45364021402c4fa852d8b3970b982b0fce7c0e1bb0338ffb"],
+    "allowAuthorApproval": false
+  },
+  "pipelines": {},
+  "memory": {
+    "trustedActors": ["6a81c6d86859eee6022a948470d30875fc61cf7dddc01815284c8a30efffa7f1", "2bc48722f9aa98a551f9adae72bfc9cc5211f882c0cf3a58e2d670a2b5feebcd", "ecc61475ad31dfee45364021402c4fa852d8b3970b982b0fce7c0e1bb0338ffb"],
+    "trustedKinds": ["handoff"]
+  }
+}
