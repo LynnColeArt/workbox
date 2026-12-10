@@ -1,0 +1,28 @@
+{
+  "hubnot_commit": "51872dbf2df83b8c379b8470ad3c345f4a932ad8",
+  "binary": {
+    "path": "/usr/local/bin/hn",
+    "version": "0.0.1-dev",
+    "sha256": "0dfc0c84749646109ef68b56bfec24e9cdb46dabfde27e049275c1ae3d9bbaf0",
+    "vcs_revision_source": "/usr/local/go/bin/go version -m /usr/local/bin/hn"
+  },
+  "capabilities": [
+    "contribution.existing-json",
+    "native.decision-receipt",
+    "native.discovery",
+    "native.event-read",
+    "native.log-read",
+    "native.proposal-checks-config",
+    "native.proposal-checks-observer",
+    "native.proposal-checks-runner",
+    "native.proposal-maintenance",
+    "native.proposal-read",
+    "native.review-receipt"
+  ],
+  "rejection": {
+    "capability": "native.proposal-maintenance",
+    "commands": ["proposal maintain PROPOSAL --action inspect|accept|reject|merge --json"],
+    "reject": true,
+    "capture": "2026-12-05: hn capabilities --json on pinned binary; native.proposal-maintenance advertises reject:true."
+  }
+}

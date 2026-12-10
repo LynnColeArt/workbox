@@ -109,7 +109,21 @@ function makeFixture(directory: string) {
     hn("decide", selected, "--accept", "--body", "Maintainer accepted the selected revision");
     using updatedDb = openDb(dbPath);
     const updated = indexProject(updatedDb, project);
-    assert.equal(updated.verified, 2, JSON.stringify(updated));
+    // Native protocol census of this fixture's signed chain: proposal.open=1,
+    // proposal.revise=2, review.submit=2, run.request=1, run.result=1,
+    // proposal.decision=1 — 8 verified events in total.
+    const kindCounts = updatedDb.prepare(
+      "SELECT kind, COUNT(*) AS n FROM events WHERE verified = 1 GROUP BY kind"
+    ).all().reduce((acc: Record<string, number>, row) => { acc[row.kind as string] = row.n as number; return acc; }, {} as Record<string, number>);
+    assert.deepEqual(kindCounts, {
+      "proposal.open": 1,
+      "proposal.revise": 2,
+      "review.submit": 2,
+      "run.request": 1,
+      "run.result": 1,
+      "proposal.decision": 1,
+    }, JSON.stringify(kindCounts));
+    assert.equal(updated.verified, 8, JSON.stringify(updated));
   }
 
   async function withoutObject(oid: string, callback: () => Promise<void>) {
