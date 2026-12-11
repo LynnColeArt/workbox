@@ -34,6 +34,7 @@ import { renderDashboardPng } from "../src/lib/workbox/dashboard-chart";
 import { runSettingsOperation } from "../src/lib/workbox/settings-operations";
 import { createProject } from "../src/lib/workbox/create";
 
+import { proposalBranchChoices, proposalObjectId, validateProposalChoice } from "../src/lib/workbox/proposal-branches";
 import { listProposalLineages } from "../src/lib/workbox/proposal-detail";
 import { readMemories } from "../src/lib/workbox/memories";
 import { readCIRuns } from "../src/lib/workbox/ci-runs";
@@ -84,6 +85,26 @@ const nativeInlineTools = [
 ];
 
 const collaborationTools = [...nativeInlineTools, ...issueTools, ...discussionTools, {
+  name: "workbox_proposal_branches",
+  description: "List project-local proposal branch choices. To recheck a selection, pass its name and the observed base and head commits.",
+  inputSchema: {
+    type: "object", properties: { project: { type: "string" }, branch: { type: "string" }, base: { type: "string" }, head: { type: "string" } },
+    required: ["project"], dependentRequired: { branch: ["base", "head"], base: ["branch", "head"], head: ["branch", "base"] }, additionalProperties: false,
+  },
+  async call(args: Record<string, unknown>) {
+    const { project, branch, base, head } = args;
+    using db = openDb();
+    const selected = typeof project === "string" ? getProject(db, project) : null;
+    if (!selected) return { ok: false, error: { code: "not_found", message: "Project unavailable." } };
+    const choices = await proposalBranchChoices(selected.repoPath);
+    if (!choices.ok || (branch === undefined && base === undefined && head === undefined)) return choices;
+    if (typeof branch !== "string" || typeof base !== "string" || typeof head !== "string" ||
+        !proposalObjectId.safeParse(base).success || !proposalObjectId.safeParse(head).success) {
+      return { ok: false, error: { code: "invalid_input", message: "Provide a branch and the exact observed commits." } };
+    }
+    return validateProposalChoice(selected.repoPath, branch, { base, head });
+  },
+}, {
   name: "workbox_list_proposals",
   description: "Read visible Hubnot proposal lineages with the same continuation as the Proposals tab.",
   inputSchema: {
