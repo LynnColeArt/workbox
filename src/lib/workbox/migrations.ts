@@ -37,6 +37,12 @@ const catalogSchema = z.object({
   destinations: z.array(catalogAdapter),
   paths: z.array(z.object({ source: z.string(), destination: z.string(), operations: z.array(z.string()) })),
 });
+const preservedIssueRecord = z.object({
+  key: z.object({ provider: z.string(), kind: z.enum(["issue", "comment"]), id: z.string() }),
+  author: z.string().optional(),
+  revision: z.string(),
+  content: z.object({ title: z.string().optional(), body: z.string().optional() }),
+});
 const inspectionSchema = z.object({
   schema: z.literal("hn.migration-inspect/1"),
   plan: z.object({
@@ -76,6 +82,12 @@ export async function runMigrationOperation(project: string, args: unknown) {
     return {
       session, source: snapshot.source.kind, records: snapshot.records.length, destination: plan.destination.kind === "local" ? project : plan.destination.kind, destinationKind: plan.destination.kind,
       intents: plan.intents, findings: plan.findings, progress: read.data.progress,
+      sourceConversations: snapshot.records.flatMap(record => {
+        const issue = preservedIssueRecord.safeParse(record);
+        if (!issue.success) return [];
+        const { key, author, revision, content } = issue.data;
+        return [{ ...key, author, revision, ...content }];
+      }),
       confirmation: createHash("sha256").update(JSON.stringify(plan)).digest("hex"),
     };
   };

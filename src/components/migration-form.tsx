@@ -11,6 +11,9 @@ type Preview = {
   progress?: Record<string, number>;
   intents: Array<{ id: string; kind: string; action: string }>;
   findings: Array<{ id: string; status: string; message: string }>;
+  sourceConversations?: Array<{
+    provider: string; kind: "issue" | "comment"; id: string; author?: string; revision: string; title?: string; body?: string;
+  }>;
 };
 
 type Field = { name: string; label: string; required: boolean; choices?: string[] };
@@ -119,6 +122,18 @@ export function MigrationForm({ endpoint, sources, destinations, paths, sessions
         {preview.progress && <p>{preview.progress.confirmed ?? 0} of {preview.progress.total ?? 0} actions confirmed</p>}
         <ul>{preview.intents.map(intent => <li key={intent.id}>{intent.action} {intent.kind}</li>)}</ul>
         <ul>{preview.findings.map(finding => <li key={finding.id}>{finding.id} · {finding.status} · {finding.message}</li>)}</ul>
+        {!!preview.sourceConversations?.length && <details>
+          <summary>Preserved source issue conversations ({preview.sourceConversations.length})</summary>
+          <ul className="mt-2 space-y-3">
+            {preview.sourceConversations.map(record => (
+              <li key={JSON.stringify([record.provider, record.kind, record.id, record.revision])}>
+                <p className="font-medium break-words">{record.title ?? "Source comment"}</p>
+                <p className="wb-muted text-sm break-words">{record.provider} · {record.id}{record.author && <> · {record.author}</>}</p>
+                {record.body && <p className="whitespace-pre-wrap break-words">{record.body}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>}
         <div className="flex gap-3">
           <button className="wb-btn" disabled={busy} onClick={() => void run({ action: "apply", session: preview.session,
             confirmation: preview.confirmation })}>Apply reviewed plan</button>
