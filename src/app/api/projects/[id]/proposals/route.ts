@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { git } from "@/lib/hn/gitread";
+import { isProposalCandidate, proposalCommits, proposalObjectId, validateProposalChoice } from "@/lib/workbox/proposal-branches";
 import { actorId, eventId, nativeCollaboration } from "@/lib/hn/collaboration";
 import {
   canSignCollaborationRequest, collaborationError, collaborationProject, collaborationResponse, collaborationSigner,
@@ -11,7 +11,7 @@ import { indexProject } from "@/lib/workbox/index";
 
 export const instant = false;
 
-const oid = z.string().regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/);
+const oid = proposalObjectId;
 const exact = z.object({ actor: actorId, base: oid, head: oid });
 const input = z.object({
   title: z.string().trim().min(1).max(1024),
@@ -20,6 +20,7 @@ const input = z.object({
   operationId: z.string().uuid(),
   exact: exact.optional(),
   prepare: z.boolean().optional(),
+  selected: z.object({ base: oid, head: oid }).optional(),
 });
 const receipt = exact.extend({ id: eventId, title: z.string(), body: z.string(), operation: z.string(), ready: z.boolean() });
 
@@ -37,17 +38,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!signer.available) return response(collaborationError("signer_unavailable", signer.reason));
   const actor = signer.identity.actor;
   const baseRef = "refs/heads/main";
-  const headRef = `refs/heads/${head}`;
-  const readCommits = () => exact.safeParse({
-    actor, base: git(project.repoPath, ["show-ref", "--verify", "--hash", baseRef]).out.trim(),
-    head: git(project.repoPath, ["show-ref", "--verify", "--hash", headRef]).out.trim(),
-  }).data;
   if (parsed.data.prepare) {
-    const commits = readCommits();
-    if (!commits || commits.base === commits.head || !git(project.repoPath, [
-      "merge-base", "--is-ancestor", commits.base, commits.head,
-    ]).ok) return response(collaborationError("invalid_input", "Choose a local branch with changes descended from main."));
-    return response({ ok: true, data: { exact: commits } });
+    const selected = validateProposalChoice(project.repoPath, head, parsed.data.selected);
+    return selected.ok
+      ? response({ ok: true, data: { exact: { actor, ...selected.data } } })
+      : response(selected);
   }
 
   const commits = parsed.data.exact;
@@ -57,13 +52,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const previous = await nativeCollaboration(project.repoPath, ["proposal", "operation", ...flags], receipt);
   if (!previous.ok) {
     if (previous.error.code !== "not_found") return response(previous);
-    const current = readCommits();
+    const current = proposalCommits(project.repoPath, head);
     if (current?.base !== commits.base || current?.head !== commits.head) {
       return response(collaborationError("stale_base", "A selected branch moved. Review the draft and submit again."));
     }
-    if (commits.base === commits.head || !git(project.repoPath, [
-      "merge-base", "--is-ancestor", commits.base, commits.head,
-    ]).ok) return response(collaborationError("invalid_input", "Choose a local branch with changes descended from main."));
+    if (!isProposalCandidate(project.repoPath, commits)) return response(collaborationError("invalid_input", "Choose a local branch with changes descended from main."));
   }
   const published = await nativeCollaboration(project.repoPath, [
     "proposal", "publish", ...flags, "--base-ref", baseRef, "--base", commits.base, "--head", commits.head,
