@@ -24,24 +24,62 @@ interface IssueState {
   status: string;
   labels: string[];
   assignees: string[];
+  criteria: Array<{ id: string; text: string }>;
+  relations: Array<{ kind: string; target: string }>;
+  metadata: Record<string, string>;
+}
+
+function asStringList(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  return v.every((x): x is string => typeof x === "string") ? v : null;
 }
 
 function asIssueState(v: unknown): IssueState | null {
   // Two payload generations exist in the wild (verified live 2026-11-11):
   //  - nested:  {"issue": {"title", "body", "status", ...}, "intent": ...}
   //  - flat:    {"title", "body", ...} (hubnot repo's 2026-09 events)
+  // Optional native state (criteria/relations/metadata) projects through when
+  // present and stays empty otherwise; malformed optional entries never fail
+  // an otherwise valid state.
   const candidate = (typeof v === "object" && v !== null && (v as Record<string, unknown>).issue !== undefined)
     ? (v as Record<string, unknown>).issue
     : v;
   if (typeof candidate !== "object" || candidate === null) return null;
   const o = candidate as Record<string, unknown>;
   if (typeof o.title !== "string" || o.title.length === 0) return null;
+  let criteria: IssueState["criteria"] = [];
+  if (Array.isArray(o.criteria)) {
+    criteria = o.criteria.flatMap((entry) => {
+      const c = entry as Record<string, unknown>;
+      const id = typeof c?.id === "string" ? c.id : null;
+      const text = typeof c?.text === "string" ? c.text : null;
+      return id && text ? [{ id, text }] : [];
+    });
+  }
+  let relations: IssueState["relations"] = [];
+  if (Array.isArray(o.relations)) {
+    relations = o.relations.flatMap((entry) => {
+      const r = entry as Record<string, unknown>;
+      const kind = typeof r?.kind === "string" ? r.kind : null;
+      const target = typeof r?.target === "string" ? r.target : null;
+      return kind && target ? [{ kind, target }] : [];
+    });
+  }
+  const metadata: Record<string, string> = {};
+  if (typeof o.metadata === "object" && o.metadata !== null) {
+    for (const [key, value] of Object.entries(o.metadata as Record<string, unknown>)) {
+      if (key.length > 0 && typeof value === "string") metadata[key] = value;
+    }
+  }
   return {
     title: o.title,
     body: typeof o.body === "string" ? o.body : "",
     status: typeof o.status === "string" ? o.status : "open",
-    labels: Array.isArray(o.labels) ? (o.labels as unknown[]).filter((x): x is string => typeof x === "string") : [],
-    assignees: Array.isArray(o.assignees) ? (o.assignees as unknown[]).filter((x): x is string => typeof x === "string") : [],
+    labels: asStringList(o.labels) ?? [],
+    assignees: asStringList(o.assignees) ?? [],
+    criteria,
+    relations,
+    metadata,
   };
 }
 
@@ -196,18 +234,21 @@ function reconcileProject(
             const number = aliases.get(issueId) ?? nextNumber++;
             aliases.set(issueId, number);
             remember.run(project.id, issueId, number);
-            db.prepare(`INSERT INTO issues (project_id, issue_id, title, body, status, creator, created_at, updated_at, conflict, labels_json, assignees_json, number)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+            db.prepare(`INSERT INTO issues (project_id, issue_id, title, body, status, creator, created_at, updated_at, conflict, labels_json, assignees_json, criteria_json, relations_json, metadata_json, number)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT(project_id, issue_id) DO UPDATE SET
                           title=excluded.title, body=excluded.body, status=excluded.status, updated_at=excluded.updated_at, conflict=0,
-                          labels_json=excluded.labels_json, assignees_json=excluded.assignees_json`)
+                          labels_json=excluded.labels_json, assignees_json=excluded.assignees_json,
+                          criteria_json=excluded.criteria_json, relations_json=excluded.relations_json, metadata_json=excluded.metadata_json`)
               .run(project.id, ev.subject ?? ev.eventId, st.title, st.body, st.status, ev.actor, createdAt, ev.timestamp,
-                   JSON.stringify(st.labels), JSON.stringify(st.assignees), number);
+                   JSON.stringify(st.labels), JSON.stringify(st.assignees), JSON.stringify(st.criteria),
+                   JSON.stringify(st.relations), JSON.stringify(st.metadata), number);
             outcome.issues += ev.kind === "issue.open" ? 1 : 0;
           } else {
-            db.prepare(`UPDATE issues SET title=?, body=?, status=?, updated_at=?, conflict=0, labels_json=?, assignees_json=?
+            db.prepare(`UPDATE issues SET title=?, body=?, status=?, updated_at=?, conflict=0, labels_json=?, assignees_json=?, criteria_json=?, relations_json=?, metadata_json=?
                         WHERE project_id=? AND issue_id=?`)
-              .run(st.title, st.body, st.status, ev.timestamp, JSON.stringify(st.labels), JSON.stringify(st.assignees), project.id, ev.subject ?? "");
+              .run(st.title, st.body, st.status, ev.timestamp, JSON.stringify(st.labels), JSON.stringify(st.assignees),
+                   JSON.stringify(st.criteria), JSON.stringify(st.relations), JSON.stringify(st.metadata), project.id, ev.subject ?? "");
           }
         }
       } else if (ev.kind === "issue.comment" && typeof payload.body === "string") {
