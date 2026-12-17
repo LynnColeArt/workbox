@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { applyProposalMaintenance } from "../src/lib/workbox/proposal-maintenance";
 import { listArtifacts, showArtifact } from "../src/lib/workbox/artifacts";
+import { recallMemories, grepMemories } from "../src/lib/workbox/memory-recall";
+import { listProjectItems, listProjectRecords, showProjectRecord } from "../src/lib/workbox/project-records";
 import { nativeInline } from "../src/lib/workbox/native-inline";
 import { proposalStatusForProject, proposalStatusTool } from "./proposal-status";
 import { automaticCheckTool, automaticChecksForProject } from "./proposal-checks";
@@ -287,6 +289,67 @@ async function toolArtifact(args: Json): Promise<Json> {
   return { ...result.data } as unknown as Json;
 }
 
+async function toolMemoryRecall(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const result = await recallMemories(selected.repoPath, {
+    query: typeof args.query === "string" ? args.query : undefined,
+    kind: typeof args.kind === "string" ? args.kind : undefined,
+    includeUntrusted: args.includeUntrusted === true,
+  });
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { ...result.data } as unknown as Json;
+}
+
+async function toolMemoryGrep(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const pattern = String(args.pattern ?? "").trim();
+  if (!pattern) return { error: "invalid_input", message: "Provide a grep pattern." };
+  const result = await grepMemories(selected.repoPath, pattern, {
+    ignoreCase: args.ignoreCase === true,
+    includeUntrusted: args.includeUntrusted === true,
+  });
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { ...result.data } as unknown as Json;
+}
+
+function projectRecordPageToTool(result: { ok: true; data: { items: Array<Record<string, unknown>>; snapshot: string; nextCursor: string | null } } | { ok: false; error: { code: string; message: string } }): Json {
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { items: result.data.items, snapshot: result.data.snapshot, nextCursor: result.data.nextCursor } as unknown as Json;
+}
+
+async function toolProjectRecords(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  return projectRecordPageToTool(await listProjectRecords(
+    selected.repoPath,
+    typeof args.limit === "number" && Number.isFinite(args.limit) ? args.limit : 50,
+    typeof args.cursor === "string" ? args.cursor : undefined,
+  ));
+}
+
+async function toolProjectRecord(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const recordId = String(args.record ?? "").trim();
+  if (!/^[a-z0-9._-]{1,256}$/i.test(recordId)) {
+    return { error: "invalid_input", message: "Provide the exact project record id." };
+  }
+  const result = await showProjectRecord(selected.repoPath, recordId);
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { ...result.data } as unknown as Json;
+}
+
+async function toolProjectItems(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const recordId = String(args.record ?? "").trim();
+  if (!/^[a-z0-9._-]{1,256}$/i.test(recordId)) {
+    return { error: "invalid_input", message: "Provide the exact project record id." };
+  }
+  return projectRecordPageToTool(await listProjectItems(
+    selected.repoPath, recordId,
+    typeof args.limit === "number" && Number.isFinite(args.limit) ? args.limit : 200,
+    typeof args.cursor === "string" ? args.cursor : undefined,
+  ));
+}
+
 async function toolIssue(args: Json): Promise<Json> {
   const project = requireProject(String(args.project));
   const number = Number(args.number);
@@ -303,6 +366,8 @@ async function toolIssue(args: Json): Promise<Json> {
   return {
     project: project.id, number: detail.number, title: detail.state?.title ?? null,
     status: detail.state?.status ?? null, body: detail.state?.body ?? null, labels: detail.state?.labels ?? [],
+    criteria: detail.state?.criteria ?? [], relations: detail.state?.relations ?? [],
+    metadata: detail.state?.metadata ?? {},
     conflict: detail.conflict,
     comments: comments.map(comment => ({ by: comment.actorName, at: comment.timestamp, body: comment.body })),
   };
@@ -464,6 +529,53 @@ const TOOLS = [
       type: "object",
       properties: { project: { type: "string" }, artifact: { type: "string" } },
       required: ["project", "artifact"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_memory_recall",
+    description: "Query a project's signed memory streams by deterministic lexical query. Qualified-trust results by default; includeUntrusted opts in.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, query: { type: "string" }, kind: { type: "string" },
+        includeUntrusted: { type: "boolean" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_memory_grep",
+    description: "Grep a project's signed memory streams by pattern. Optional kind filter and includeUntrusted opt-in.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, pattern: { type: "string" },
+        ignoreCase: { type: "boolean" }, includeUntrusted: { type: "boolean" } },
+      required: ["project", "pattern"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_project_records",
+    description: "List Hubnot project records (boards with typed fields and saved views) with cursor pagination.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, limit: { type: "number" }, cursor: { type: "string" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_project_record",
+    description: "Read one Hubnot project record in full, including its typed fields and views state.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, record: { type: "string" } },
+      required: ["project", "record"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_project_items",
+    description: "List the typed items (cards) carried by one Hubnot project record.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, record: { type: "string" }, limit: { type: "number" }, cursor: { type: "string" } },
+      required: ["project", "record"], additionalProperties: false,
     },
   },
   {
@@ -661,6 +773,11 @@ const HANDLERS: Record<string, (args: Json) => Promise<unknown>> = {
   workbox_issue: (a) => toolIssue(a),
   workbox_artifacts: (a) => toolArtifacts(a),
   workbox_artifact: (a) => toolArtifact(a),
+  workbox_memory_recall: (a) => toolMemoryRecall(a),
+  workbox_memory_grep: (a) => toolMemoryGrep(a),
+  workbox_project_records: (a) => toolProjectRecords(a),
+  workbox_project_record: (a) => toolProjectRecord(a),
+  workbox_project_items: (a) => toolProjectItems(a),
   workbox_create_issue: (a) => toolCreateIssue(a),
   workbox_comment_issue: (a) => toolCommentIssue(a),
   workbox_memories: (a) => toolMemories(a),
