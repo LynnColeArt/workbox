@@ -81,21 +81,70 @@ export interface IssueListItem {
   updatedAt: string | null;
   conflict: number;
   comments: number;
+  criteria: IssueCriterionRow[];
+  relations: IssueRelationRow[];
+  metadata: Record<string, string>;
 }
 
 export function listIssues(db: DatabaseSync, projectId: string): IssueListItem[] {
-  return db.prepare(`
+  interface RawIssueRow {
+    issueId: string; number: number | null; title: string; status: string; creator: string;
+    createdAt: string | null; updatedAt: string | null; conflict: number; comments: number;
+    criteria_json: string; relations_json: string; metadata_json: string;
+  }
+  const rows = db.prepare(`
     SELECT i.issue_id AS issueId, i.number, i.title, i.status, i.creator, i.created_at AS createdAt,
            i.updated_at AS updatedAt, i.conflict,
+           i.criteria_json, i.relations_json, i.metadata_json,
            (SELECT COUNT(*) FROM issue_comments c WHERE c.project_id = i.project_id AND c.issue_id = i.issue_id) AS comments
     FROM issues i WHERE i.project_id = ?
-    ORDER BY COALESCE(i.number, 999999) ASC`).all(projectId) as unknown as IssueListItem[];
+    ORDER BY COALESCE(i.number, 999999) ASC`).all(projectId) as unknown as RawIssueRow[];
+  return rows.map((raw) => ({
+    issueId: raw.issueId, number: raw.number, title: raw.title, status: raw.status, creator: raw.creator,
+    createdAt: raw.createdAt, updatedAt: raw.updatedAt, conflict: raw.conflict, comments: raw.comments,
+    ...issueNativeState(raw),
+  }));
 }
 
 export interface IssueDetail extends Omit<IssueListItem, "comments"> {
   body: string;
   labels: string[];
   assignees: string[];
+}
+
+export interface IssueCriterionRow { id: string; text: string }
+export interface IssueRelationRow { kind: string; target: string }
+
+/** Parse native optional state (criteria, relations, metadata) from its JSON columns. */
+export function issueNativeState(raw: { criteria_json: string; relations_json: string; metadata_json: string }): {
+  criteria: IssueCriterionRow[]; relations: IssueRelationRow[]; metadata: Record<string, string>;
+} {
+  let criteria: IssueCriterionRow[] = [];
+  let relations: IssueRelationRow[] = [];
+  const metadata: Record<string, string> = {};
+  try {
+    const parsed = JSON.parse(raw.criteria_json) as unknown;
+    if (Array.isArray(parsed)) criteria = parsed.flatMap((c) => {
+      const o = c as Record<string, unknown>;
+      return typeof o?.id === "string" && typeof o?.text === "string" ? [{ id: o.id, text: o.text }] : [];
+    });
+  } catch { /* keep empty */ }
+  try {
+    const parsed = JSON.parse(raw.relations_json) as unknown;
+    if (Array.isArray(parsed)) relations = parsed.flatMap((r) => {
+      const o = r as Record<string, unknown>;
+      return typeof o?.kind === "string" && typeof o?.target === "string" ? [{ kind: o.kind, target: o.target }] : [];
+    });
+  } catch { /* keep empty */ }
+  try {
+    const parsed = JSON.parse(raw.metadata_json) as unknown;
+    if (typeof parsed === "object" && parsed !== null) {
+      for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+        if (key.length > 0 && typeof value === "string") metadata[key] = value;
+      }
+    }
+  } catch { /* keep empty */ }
+  return { criteria, relations, metadata };
 }
 
 export function getIssue(
@@ -107,10 +156,12 @@ export function getIssue(
     issueId: string; number: number | null; title: string; status: string; creator: string;
     createdAt: string | null; updatedAt: string | null; conflict: number;
     body: string; labels_json: string; assignees_json: string;
+    criteria_json: string; relations_json: string; metadata_json: string;
   }
   const raw = db.prepare(`
     SELECT i.issue_id AS issueId, i.number, i.title, i.status, i.creator, i.created_at AS createdAt,
-           i.updated_at AS updatedAt, i.conflict, i.body, i.labels_json, i.assignees_json
+           i.updated_at AS updatedAt, i.conflict, i.body, i.labels_json, i.assignees_json,
+           i.criteria_json, i.relations_json, i.metadata_json
     FROM issues i WHERE i.project_id = ? AND i.issue_id = ?`).get(projectId, issueId) as RawIssue | undefined;
   if (!raw) return null;
   let labels: string[] = [];
@@ -121,6 +172,7 @@ export function getIssue(
     issueId: raw.issueId, number: raw.number, title: raw.title, status: raw.status, creator: raw.creator,
     createdAt: raw.createdAt, updatedAt: raw.updatedAt, conflict: raw.conflict,
     body: raw.body, labels, assignees,
+    ...issueNativeState(raw),
   };
 }
 
