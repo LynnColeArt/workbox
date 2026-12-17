@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { applyProposalMaintenance } from "../src/lib/workbox/proposal-maintenance";
+import { listArtifacts, showArtifact } from "../src/lib/workbox/artifacts";
 import { nativeInline } from "../src/lib/workbox/native-inline";
 import { proposalStatusForProject, proposalStatusTool } from "./proposal-status";
 import { automaticCheckTool, automaticChecksForProject } from "./proposal-checks";
@@ -263,6 +264,29 @@ async function toolIssues(args: Json): Promise<Json[]> {
   return result;
 }
 
+async function toolArtifacts(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const result = await listArtifacts(selected.repoPath, {
+    typeId: typeof args.type === "string" ? args.type : undefined,
+    shape: args.shape === "document" || args.shape === "list" || args.shape === "ticket" ? args.shape : undefined,
+    limit: typeof args.limit === "number" && Number.isFinite(args.limit) ? args.limit : undefined,
+    cursor: typeof args.cursor === "string" ? args.cursor : undefined,
+  });
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { items: result.data.items, nextCursor: result.data.nextCursor } as unknown as Json;
+}
+
+async function toolArtifact(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const artifactId = String(args.artifact ?? "").trim();
+  if (!/^[a-z0-9._-]{1,256}$/i.test(artifactId)) {
+    return { error: "invalid_input", message: "Provide the exact artifact record id." };
+  }
+  const result = await showArtifact(selected.repoPath, artifactId);
+  if (!result.ok) return { error: result.error.code, message: result.error.message };
+  return { ...result.data } as unknown as Json;
+}
+
 async function toolIssue(args: Json): Promise<Json> {
   const project = requireProject(String(args.project));
   const number = Number(args.number);
@@ -420,6 +444,26 @@ const TOOLS = [
       type: "object",
       properties: { project: { type: "string" }, number: { type: "number" } },
       required: ["project", "number"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_artifacts",
+    description: "List artifact records in a project: the native typed custom-data layer. Optional type and shape filters with cursor pagination.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, type: { type: "string" },
+        shape: { type: "string", enum: ["document", "list", "ticket"] },
+        limit: { type: "number" }, cursor: { type: "string" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_artifact",
+    description: "Read one artifact record in full, including its typed state and diagnostics.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" }, artifact: { type: "string" } },
+      required: ["project", "artifact"], additionalProperties: false,
     },
   },
   {
@@ -615,6 +659,8 @@ const HANDLERS: Record<string, (args: Json) => Promise<unknown>> = {
   workbox_projects: () => toolProjects(),
   workbox_issues: (a) => toolIssues(a),
   workbox_issue: (a) => toolIssue(a),
+  workbox_artifacts: (a) => toolArtifacts(a),
+  workbox_artifact: (a) => toolArtifact(a),
   workbox_create_issue: (a) => toolCreateIssue(a),
   workbox_comment_issue: (a) => toolCommentIssue(a),
   workbox_memories: (a) => toolMemories(a),
