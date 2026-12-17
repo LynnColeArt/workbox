@@ -19,6 +19,9 @@ Scope: first-party development workflow, supported commands, and the acceptance 
 | Variable | Used by | Meaning |
 | --- | --- | --- |
 | `WORKBOX_HN_BIN` | test suites (for example `tests/collaboration-native.test.ts`), `src/lib/hn/runner.ts` | Hubnot binary path; required. Native suites skip when it is unset. |
+| `WORKBOX_MODE` | `src/lib/workbox/dataplane.ts` | `local` (default) or `region`; unknown values fail closed. |
+| `WORKBOX_REGION_ENDPOINT` | `src/lib/workbox/dataplane-region.ts`, `scripts/region-daemon.ts` | Region127 (or AWS) gateway base URL; required in region mode. Region e2e suites skip without it. |
+| `WORKBOX_REGION_QUEUE_URL` | `scripts/region-daemon.ts` | The workbox SQS queue the region daemon drains between re-index passes. |
 | `WORKBOX_DB_PATH` | `src/lib/workbox/db.ts` consumers (for example `scripts/activity-proof.ts`) | Index database path; defaults to `.workbox/index.db`. |
 | `WORKBOX_PROJECTS_ROOT` | `src/lib/workbox/discover.ts` | Projects root scanned for Hubnot repositories; default `<cwd>/projects`. Skip and naming overrides come from `workbox.registry.json`. |
 | `WORKBOX_MARKDOWN_PARITY_TEST`, `WORKBOX_ISSUES_PARITY_TEST`, `WORKBOX_COLLABORATION_JOURNEYS_TEST` | parity suites | Enable the browser and MCP parity suites. |
