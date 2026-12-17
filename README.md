@@ -19,7 +19,7 @@ Earlier documentation described the SQLite database as a collaboration record. T
 ## Getting started
 
 - Prerequisites: Node.js with npm, Git, and a Hubnot binary (`WORKBOX_HN_BIN` is used by test suites; the app resolves the installed binary through `src/lib/hn/runner.ts`).
-- Projects root: `WORKBOX_PROJECTS_ROOT`, default `projects/` under the working directory. Discovery (`src/lib/workbox/discover.ts`) qualifies Git repositories that carry Hubnot signed refs, with skip and naming overrides from `workbox.registry.json`.
+- Projects root: `WORKBOX_PROJECTS_ROOT`, default `projects/` under the working directory. Discovery (`src/lib/workbox/discover.ts`) qualifies Git repositories that carry Hubnot signed refs. Skip and naming overrides are built into `src/lib/workbox/discover.ts`.
 - Index database: `.workbox/index.db` by default, overridable with `WORKBOX_DB_PATH`.
 - Demo seeding: `scripts/seed-demo.sh` and `scripts/seed-round2.sh` drive the real `hn` CLI to build a signed demo repository.
 
@@ -48,6 +48,6 @@ Native OS protocol handlers and macOS/Windows qualification remain deferred.
 - `src/app/` - Next.js pages and API routes: dashboard (`src/app/page.tsx`), explore, and per-project views for branches, CI, code, discussions, insights, issues, memories, proposals, pull requests, and settings (including `settings/migrations`).
 - `src/lib/workbox/` - read model and services: indexing (`index.ts`, `db.ts`), discovery (`discover.ts`), issues, discussions, proposals, pipelines, settings, and migrations (`migrations.ts`).
 - `src/lib/hn/` - Hubnot process runner (`runner.ts`), Git ref readers (`gitread.ts`), and signature verifier (`verifier.ts`).
-- `mcp/` - MCP server exposing the same functionality over HTTP and stdio.
+- `mcp/` - MCP stdio server exposing the same functionality and `workbox://` resource reads.
 - `tests/` - Node test runner suites (`node --import tsx --test tests/<name>.test.ts`).
 - `scripts/` - operational helpers: indexing (`scripts/index.ts`), MCP self-test (`scripts/mcp-selftest.sh`), demo seeding, and activity proofs.

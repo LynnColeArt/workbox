@@ -20,7 +20,7 @@ Scope: first-party development workflow, supported commands, and the acceptance 
 | --- | --- | --- |
 | `WORKBOX_HN_BIN` | test suites (for example `tests/collaboration-native.test.ts`), `src/lib/hn/runner.ts` | Hubnot binary path. Native suites skip when it is unset and `/tmp/hn` is missing. |
 | `WORKBOX_DB_PATH` | `src/lib/workbox/db.ts` consumers (for example `scripts/activity-proof.ts`) | Index database path; defaults to `.workbox/index.db`. |
-| `WORKBOX_PROJECTS_ROOT` | `src/lib/workbox/discover.ts` | Projects root scanned for Hubnot repositories; default `<cwd>/projects`. Skip and naming overrides come from `workbox.registry.json`. |
+| `WORKBOX_PROJECTS_ROOT` | `src/lib/workbox/discover.ts` | Projects root scanned for Hubnot repositories; default `<cwd>/projects`. Skip and naming overrides are built into `src/lib/workbox/discover.ts`. |
 | `WORKBOX_MARKDOWN_PARITY_TEST`, `WORKBOX_ISSUES_PARITY_TEST`, `WORKBOX_COLLABORATION_JOURNEYS_TEST` | parity suites | Enable the browser and MCP parity suites. |
 | `WORKBOX_PLAYWRIGHT_MODULE`, `WORKBOX_CHROME_BIN` | browser parity suites | Headless browser used by the parity suites. |
 
@@ -96,4 +96,4 @@ The pinned npm scripts are enumerated in `package.json`; the commands above are 
 
 ## Path checklist (verified against the pinned tree)
 
-All paths cited across this document and the README exist in the pinned candidate, including: `src/lib/workbox/db.ts`, `src/lib/workbox/index.ts`, `src/lib/workbox/discover.ts`, `src/lib/workbox/migrations.ts`, `src/lib/workbox/read.ts`, `src/lib/workbox/github-pull-requests.ts`, `src/lib/hn/gitread.ts`, `src/lib/hn/runner.ts`, `src/lib/hn/verifier.ts`, `src/components/migration-form.tsx`, `scripts/index.ts`, `scripts/activity-proof.ts`, `scripts/seed-demo.sh`, `scripts/seed-round2.sh`, `scripts/mcp-selftest.sh`, `tests/collaboration-native.test.ts`, `tests/index-reconciliation.test.ts`, `workbox.registry.json`, `eslint.config.mjs`, `package.json`, `AGENTS.md`, and the documents under `docs/`.
+All paths cited across this document and the README exist in the pinned candidate, including: `src/lib/workbox/db.ts`, `src/lib/workbox/index.ts`, `src/lib/workbox/discover.ts`, `src/lib/workbox/migrations.ts`, `src/lib/workbox/read.ts`, `src/lib/workbox/github-pull-requests.ts`, `src/lib/hn/gitread.ts`, `src/lib/hn/runner.ts`, `src/lib/hn/verifier.ts`, `src/components/migration-form.tsx`, `scripts/index.ts`, `scripts/activity-proof.ts`, `scripts/seed-demo.sh`, `scripts/seed-round2.sh`, `scripts/mcp-selftest.sh`, `tests/collaboration-native.test.ts`, `tests/index-reconciliation.test.ts`, `eslint.config.mjs`, `package.json`, `AGENTS.md`, and the documents under `docs/`.

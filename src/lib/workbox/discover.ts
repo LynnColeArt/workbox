@@ -5,7 +5,8 @@ import { actorRefs } from "../hn/gitread";
 /**
  * Discovery: scan a projects root for git repositories carrying hubnot
  * signed facts (refs/hn/actors/*). A plain repo with no hn refs is not a
- * hubnot project and is skipped. Exclusions come from workbox.registry.json.
+ * hubnot project and is skipped. Skip lists and display metadata are
+ * built in via defaultOverrides().
  */
 export interface Discovered {
   id: string;
