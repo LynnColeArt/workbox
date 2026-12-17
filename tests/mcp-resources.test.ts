@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
-import { HN_BIN } from "../src/lib/hn/runner";
+// Binary resolution is fail-closed in the app; tests resolve for skip gates only.
+const HN_PATH = process.env.WORKBOX_HN_BIN ?? "/nonexistent-hn";
 import { navigateWorkboxAddress } from "../src/lib/workbox/address-read";
 import { openDb } from "../src/lib/workbox/db";
 import { resolveProposalDetail } from "../src/lib/workbox/proposal-detail";
@@ -21,7 +22,7 @@ function fixture(t: TestContext) {
   const command = (binary: string, ...args: string[]) =>
     execFileSync(binary, args, { cwd: repo, env, encoding: "utf8", timeout: 10_000 }).trim();
   const git = (...args: string[]) => command("git", ...args);
-  const hn = (...args: string[]) => command(resolve(HN_BIN), ...args);
+  const hn = (...args: string[]) => command(resolve(HN_PATH), ...args);
   git("init", "-q", "--initial-branch=main", "--object-format=sha1");
   git("config", "user.name", "Fixture Author");
   git("config", "user.email", "fixture@example.invalid");
@@ -128,7 +129,7 @@ test("rejects retired memory addresses and unknown resources", async (t) => {
 });
 
 test("follows /open over HTTP to a visible signed candidate and reads the same revision over MCP", {
-  skip: !existsSync(resolve(HN_BIN)) && "Set WORKBOX_HN_BIN to a Hubnot binary",
+  skip: !existsSync(resolve(HN_PATH)) && "Set WORKBOX_HN_BIN to a Hubnot binary",
   timeout: 90_000,
 }, async (t) => {
   const { db, dbPath, env, repo, git, hn } = fixture(t);
@@ -171,7 +172,7 @@ test("follows /open over HTTP to a visible signed candidate and reads the same r
 
   const resource = await readResource(db, uri);
   assert.deepEqual(JSON.parse(resource.text), detail);
-  const server = await startWebFixture({ ...env, WORKBOX_DB_PATH: dbPath, WORKBOX_HN_BIN: resolve(HN_BIN) }, t.signal);
+  const server = await startWebFixture({ ...env, WORKBOX_DB_PATH: dbPath, WORKBOX_HN_BIN: resolve(HN_PATH) }, t.signal);
   try {
     assert.deepEqual(await openProposalOverHttp(server.origin, uri, navigation.data.href, server.signal), {
       "Candidate ID": id, "Base commit": base, "Head commit": head,

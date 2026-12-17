@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { runHn } from "../hn/runner";
+import { isUnknownCommandFamily } from "../hn/consumer";
 import { codeHref } from "./code-browser";
 import { projectSummaryColumns } from "./queries";
 import { readPinnedBlob, readPinnedTree, resolveCodeRevision, type CodeRevision } from "./repo";
@@ -209,7 +210,7 @@ async function readSignedWorkflows(repoPath: string, run: typeof runHn) {
       const response = await run(repoPath, args, 3_000, { maxOutputBytes: 8 * PIPELINE_MAX_BYTES, localRead: true });
       if (response.exitCode !== 0 || !response.envelope.ok) {
         if (i === 0 && response.envelope.error?.code === "prose_failure" &&
-            /(?:unknown|unrecognized|unsupported) (?:command|subcommand).*workflow/i.test(response.stderr)) {
+            isUnknownCommandFamily(response.stderr, "workflow")) {
           return result("unsupported");
         }
         return result(i === 0 ? "unavailable" : "incomplete");

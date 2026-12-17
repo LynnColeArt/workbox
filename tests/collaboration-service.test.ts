@@ -4,7 +4,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { HN_BIN } from "../src/lib/hn/runner";
+// Binary resolution is fail-closed in the app; tests resolve for skip gates only.
+const HN_PATH = process.env.WORKBOX_HN_BIN ?? "/nonexistent-hn";
 import { canSignCollaborationRequest, collaborationSigner, signCollaboration } from "../src/lib/workbox/collaboration";
 import { openDb } from "../src/lib/workbox/db";
 
@@ -18,7 +19,7 @@ test("browser signing requires a local JSON request and rejects foreign origins"
 });
 
 test("shared signing rejects actor substitution and recovers from indexing failure without another event",
-  { skip: !existsSync(HN_BIN) && "Hubnot binary unavailable" }, async t => {
+  { skip: !existsSync(HN_PATH) && "Hubnot binary unavailable" }, async t => {
     const dir = mkdtempSync(join(tmpdir(), "workbox-collaboration-service-"));
     const previous = process.env.WORKBOX_DB_PATH;
     t.after(() => {
@@ -27,7 +28,7 @@ test("shared signing rejects actor substitution and recovers from indexing failu
       rmSync(dir, { recursive: true, force: true });
     });
     execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
-    execFileSync(HN_BIN, ["init", "--name", "Collaboration fixture"], { cwd: dir });
+    execFileSync(HN_PATH, ["init", "--name", "Collaboration fixture"], { cwd: dir });
     const project = { id: "fixture", name: "Fixture", description: "", repoPath: dir };
     const signer = await collaborationSigner(project);
     assert.ok(signer.available);

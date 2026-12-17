@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { z } from "zod";
-import { HN_BIN, runHn } from "../hn/runner";
+import { hnBinary, runHn } from "../hn/runner";
+import { capability } from "../hn/consumer";
 import { readPinnedTree, readPinnedBlob, resolveCodeRevision } from "./repo";
 import { isPipelineName } from "./settings-preview";
 
@@ -16,9 +17,8 @@ const invalid = { ok: false, error: { code: "invalid_input", message: "The propo
 
 export async function readProposalTriggers(repo: string, commit: string) {
   try {
-    const discovery = await runHn(repo, ["capabilities", "--json"], 10_000, { localRead: true });
-    const data = discovery.envelope.data as { capabilities?: Record<string, { version: number }> } | null;
-    if (discovery.exitCode !== 0 || data?.capabilities?.["native.proposal-checks-config"]?.version !== 1) return unsupported;
+    const gated = await capability(repo, "native.proposal-checks-config");
+    if (!gated.supported) return unsupported;
     const read = await runHn(repo, ["proposal-checks", "read", commit, "--json"], 10_000, { localRead: true });
     const parsed = z.object({ source: z.literal(commit), digest: z.string().nullable(), configuration: rules }).safeParse(read.envelope.data);
     if (read.exitCode === 0 && parsed.success) return { ok: true, data: parsed.data } as const;
@@ -44,7 +44,7 @@ export function validateProposalTriggers(repo: string, base: string, configurati
     if (change) pipelines[change.name] = JSON.parse(change.definition);
     const env = { ...process.env };
     for (const key of Object.keys(env)) if (/^GIT_/i.test(key)) delete env[key];
-    const native = spawnSync(HN_BIN, ["proposal-checks", "validate", "-", "--json"], {
+    const native = spawnSync(hnBinary(), ["proposal-checks", "validate", "-", "--json"], {
       cwd: repo, env, input: JSON.stringify({ configuration, pipelines }), encoding: "utf8", timeout: 10_000,
     });
     const envelope = JSON.parse(native.stdout ?? "");

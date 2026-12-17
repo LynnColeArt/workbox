@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { runHn } from "../hn/runner";
+import { capability } from "../hn/consumer";
 import { collaborationError, collaborationProject, eventId } from "./collaboration";
 import { isGitObjectId, resolveCodeRevision } from "./repo";
 
@@ -24,13 +25,10 @@ const receipt = z.object({
   id: eventId, kind: z.enum(["proposal.decision", "proposal.merged"]), subject: eventId,
   actor: actorId.optional(), verdict: z.string().optional(), commit: z.string().refine(isGitObjectId).optional(),
 });
-const discovery = z.object({ capabilities: z.object({ "native.proposal-maintenance": z.object({ version: z.literal(1), reject: z.boolean().optional() }) }) });
 
 async function supported(repo: string, reject = false) {
-  const result = await runHn(repo, ["capabilities", "--json"], 5000, { localRead: true, maxOutputBytes: 1024 * 1024 });
-  const parsed = discovery.safeParse(result.envelope.data);
-  return result.exitCode === 0 && result.envelope.ok && parsed.success &&
-    (!reject || parsed.data.capabilities["native.proposal-maintenance"].reject === true);
+  const verdict = await capability(repo, "native.proposal-maintenance", reject ? { feature: { name: "reject", value: true } } : {});
+  return verdict.supported;
 }
 
 export async function readProposalMaintenance(repo: string, candidate: string) {

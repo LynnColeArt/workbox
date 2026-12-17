@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
 import { readResource } from "../mcp/resources";
-import { HN_BIN } from "../src/lib/hn/runner";
 import { parseWorkboxAddress } from "../src/lib/workbox/address";
 import { openDb } from "../src/lib/workbox/db";
 import type { ExploreRead } from "../src/lib/workbox/explore";
@@ -15,7 +14,8 @@ import { indexProject } from "../src/lib/workbox/index";
 import { listProposalLineages } from "../src/lib/workbox/proposal-detail";
 import { workboxPageSize } from "../src/lib/workbox/list-settings";
 
-const hn = resolve(HN_BIN);
+const HN_PATH = process.env.WORKBOX_HN_BIN ?? "/nonexistent-hn";
+const hn = resolve(HN_PATH);
 
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "workbox-address-continuation-"));
