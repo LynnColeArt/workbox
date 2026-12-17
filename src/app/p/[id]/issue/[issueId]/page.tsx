@@ -66,6 +66,33 @@ export default async function IssuePage({ params, searchParams }: {
           {issue.state.labels.length > 0 && <div className="mt-2 flex flex-wrap gap-2">
             {issue.state.labels.map(label => <span key={label} className="wb-chip">{label}</span>)}
           </div>}
+          {issue.state.criteria.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm" aria-label="Acceptance criteria">
+              {issue.state.criteria.map(criterion => (
+                <li key={criterion.id}><span className="wb-chip mr-2">{criterion.id}</span>{criterion.text}</li>
+              ))}
+            </ul>
+          )}
+          {issue.state.relations.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm" aria-label="Related work">
+              {issue.state.relations.map(relation => (
+                <li key={`${relation.kind}:${relation.target}`}>
+                  <span className="wb-chip mr-2">{relation.kind}</span>
+                  <code className="wb-muted break-all">{relation.target}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+          {Object.keys(issue.state.metadata).length > 0 && (
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" aria-label="Metadata">
+              {Object.entries(issue.state.metadata).map(([key, value]) => (
+                <div key={key} className="contents">
+                  <dt className="wb-chip">{key}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </article>
       )}
       {issue.conflict && (
