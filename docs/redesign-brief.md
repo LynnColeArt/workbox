@@ -1,5 +1,13 @@
 # Workbox redesign brief: the Region127 state plane and Hubnot-native structure
 
+Status (2026-12-17): Phases 1-4 of the companion architecture spec are merged
+into main and verified live - the consumer contract, issues native fidelity,
+the artifacts read surface, the data plane with the Region127-backed region
+driver and daemon, and the EventBridge→SQS scheduling loop. Remaining are the
+adapter-surface completions (Projects/typed items, memory recall, automerge
+and moderation reads, identity and replication surfaces) and the Phase 5
+residue items below.
+
 This brief sets the redesign contract for Workbox ahead of implementation. It
 adopts the owner decisions recorded 2026-12-17: rebuild the core framework
 around the Region127 AWS emulator, make Workbox's structure and customization

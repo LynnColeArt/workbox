@@ -1,9 +1,12 @@
 # Workbox redesign architecture spec
 
 Operationalizes [redesign-brief.md](redesign-brief.md) for implementation.
-Status: **draft, awaiting the brief's acceptance** (proposal
-`sha256:5c85c5d8eb15…a0f412`). Nothing here departs from the brief; it
-constrains the brief to concrete modules, interfaces, and test gates.
+Status: **Phases 1-4 merged into main** (consumer contract, issues native
+fidelity, artifacts read surface, `WORKBOX_MODE=local|region` with the
+Region127-backed driver and scheduler loop, verified live against the
+emulator); Phase 5 residue items and the later adapter surfaces are tracked
+here and in the brief. Nothing here departs from the brief; it constrains the
+brief to concrete modules, interfaces, and test gates.
 
 ## 1. Current → target module map
 
