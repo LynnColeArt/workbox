@@ -81,6 +81,8 @@ export interface IssueListItem {
   updatedAt: string | null;
   conflict: number;
   comments: number;
+  /** Region rows carry their DynamoDB sort key for stable ordering; local rows omit it. */
+  order?: string;
   criteria: IssueCriterionRow[];
   relations: IssueRelationRow[];
   metadata: Record<string, string>;
