@@ -80,6 +80,9 @@ CREATE TABLE IF NOT EXISTS issues (
   conflict INTEGER NOT NULL DEFAULT 0,
   labels_json TEXT NOT NULL DEFAULT '[]',
   assignees_json TEXT NOT NULL DEFAULT '[]',
+  criteria_json TEXT NOT NULL DEFAULT '[]',
+  relations_json TEXT NOT NULL DEFAULT '[]',
+  metadata_json TEXT NOT NULL DEFAULT '{}',
   number INTEGER,
   PRIMARY KEY (project_id, issue_id)
 );
@@ -137,6 +140,17 @@ CREATE TABLE IF NOT EXISTS project_meta (
       db.exec(`ALTER TABLE project_meta ADD COLUMN ${name} ${type}`);
     } catch (error) {
       if (!hasColumn(name)) throw error;
+    }
+  }
+  // Issue-native fidelity: criteria, relations and metadata ride the
+  // projection alongside labels and assignees.
+  const hasIssueColumn = (name: string) => db.prepare("PRAGMA table_info(issues)").all().some(column => column.name === name);
+  for (const [name, type] of [["criteria_json", "TEXT NOT NULL DEFAULT '[]'"], ["relations_json", "TEXT NOT NULL DEFAULT '[]'"], ["metadata_json", "TEXT NOT NULL DEFAULT '{}'"]]) {
+    if (hasIssueColumn(name)) continue;
+    try {
+      db.exec(`ALTER TABLE issues ADD COLUMN ${name} ${type}`);
+    } catch (error) {
+      if (!hasIssueColumn(name)) throw error;
     }
   }
 }
