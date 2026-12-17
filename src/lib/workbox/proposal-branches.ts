@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { collaborationError, nativeCollaboration } from "../hn/collaboration";
+import { collaborationError } from "../hn/collaboration";
+import { capability } from "../hn/consumer";
 import { git } from "../hn/gitread";
 
 export const proposalObjectId = z.string().regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/);
@@ -7,9 +8,6 @@ export type ProposalSelection = { base: string; head: string };
 export type ProposalBranch = { name: string; commit: string };
 
 const target = "refs/heads/main";
-const capabilities = z.object({
-  capabilities: z.object({ "native.proposal-publication": z.object({ version: z.literal(1) }) }),
-});
 
 export function proposalCommits(repo: string, name: string): ProposalSelection | undefined {
   const base = git(repo, ["show-ref", "--verify", "--hash", target]);
@@ -25,8 +23,8 @@ export function isProposalCandidate(repo: string, { base, head }: ProposalSelect
 }
 
 export async function proposalBranchChoices(repo: string) {
-  const supported = await nativeCollaboration(repo, ["capabilities"], capabilities);
-  if (!supported.ok) return collaborationError("native_unavailable", "This Hubnot version does not support signed proposal creation.");
+  const gated = await capability(repo, "native.proposal-publication");
+  if (!gated.supported) return collaborationError("native_unavailable", "This Hubnot version does not support signed proposal creation.");
   const refs = git(repo, ["for-each-ref", "--format=%(refname)%09%(objectname)", "refs/heads/"]);
   if (!refs.ok) return collaborationError("native_unavailable", "Local branches could not be read.");
   const branches = refs.out.split("\n").flatMap(line => {

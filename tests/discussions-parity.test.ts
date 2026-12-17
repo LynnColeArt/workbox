@@ -5,12 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { discussionTools } from "../mcp/discussions";
-import { HN_BIN } from "../src/lib/hn/runner";
+// Binary resolution is fail-closed in the app; tests resolve for skip gates only.
+const HN_PATH = process.env.WORKBOX_HN_BIN ?? "/nonexistent-hn";
 import { runDiscussionOperation } from "../src/lib/workbox/discussions";
 import { openDb } from "../src/lib/workbox/db";
 
 test("discussion reads and replies share native state, paging and operation replay", {
-  skip: !existsSync(HN_BIN) && "Hubnot binary unavailable",
+  skip: !existsSync(HN_PATH) && "Hubnot binary unavailable",
 }, async t => {
   const dir = mkdtempSync(join(tmpdir(), "workbox-discussion-parity-"));
   const old = process.env.WORKBOX_DB_PATH;
@@ -21,8 +22,8 @@ test("discussion reads and replies share native state, paging and operation repl
     rmSync(dir, { recursive: true, force: true });
   });
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
-  execFileSync(HN_BIN, ["init", "--name", "Discussion fixture"], { cwd: dir });
-  const actor = JSON.parse(execFileSync(HN_BIN, ["identity", "show", "--json"], { cwd: dir, encoding: "utf8" })).data.actor;
+  execFileSync(HN_PATH, ["init", "--name", "Discussion fixture"], { cwd: dir });
+  const actor = JSON.parse(execFileSync(HN_PATH, ["identity", "show", "--json"], { cwd: dir, encoding: "utf8" })).data.actor;
   using db = openDb();
   db.prepare("INSERT INTO projects (id, name, repo_path) VALUES (?, ?, ?)").run("fixture", "Fixture", dir);
 
@@ -47,7 +48,7 @@ test("discussion reads and replies share native state, paging and operation repl
 
   const oversized = { schema: "hn.discussion/1", title: "T".repeat(513), category: "S".repeat(129),
     body: " ".repeat(60_001) + "Markdown", status: "open" };
-  execFileSync(HN_BIN, ["discussion", "open", "--input", "-", "--json"], {
+  execFileSync(HN_PATH, ["discussion", "open", "--input", "-", "--json"], {
     cwd: dir, input: JSON.stringify(oversized),
   });
   const nativeList = await runDiscussionOperation("fixture", { action: "list" });

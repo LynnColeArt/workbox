@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { HN_BIN } from "../hn/runner";
+import { hnBinary } from "../hn/runner";
 import { openDb } from "./db";
 import { projectSummaryColumns } from "./queries";
 import type { DatabaseSync } from "node:sqlite";
@@ -180,7 +180,7 @@ type HubnotEventRead =
 /** Consult native selected history for one full, independently indexed event. */
 export function readVisibleHubnotEvent(repoPath: string, id: string, expectedKind: string): HubnotEventRead {
   if (!fullEventId.test(id)) return { kind: "unknown" };
-  const result = spawnSync(HN_BIN, ["event", "show", id, "--json"], {
+  const result = spawnSync(hnBinary(), ["event", "show", id, "--json"], {
     cwd: repoPath,
     encoding: "utf8",
     maxBuffer: 512 * 1024,

@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { HN_BIN } from "../src/lib/hn/runner";
+// Binary resolution is fail-closed in the app; tests resolve for skip gates only.
+const HN_PATH = process.env.WORKBOX_HN_BIN ?? "/nonexistent-hn";
 import { createProject } from "../src/lib/workbox/create";
 import { openDb } from "../src/lib/workbox/db";
 import { discoverProjects, isHubnotRepo, projectCreationStatePath } from "../src/lib/workbox/discover";
@@ -42,7 +43,7 @@ function git(repo: string, ...args: string[]) {
 }
 
 function nativeAvailable() {
-  try { accessSync(HN_BIN); return true; } catch { return false; }
+  try { accessSync(HN_PATH); return true; } catch { return false; }
 }
 
 const nativeOptions = { skip: !nativeAvailable() && "Hubnot executable unavailable" };
@@ -88,7 +89,7 @@ test("concurrent normalized creation indexes one native founding issue", nativeO
   const dir = join(root, "shared");
   assert.equal(git(dir, "rev-list", "--count", "main"), "2");
   assert.match(git(dir, "for-each-ref", "--format=%(refname)", "refs/hn/actors/"), /^refs\/hn\/actors\/[a-f0-9]{64}$/);
-  const issueResult = JSON.parse(execFileSync(HN_BIN, ["issue", "show", issueId, "--json"], { cwd: dir, encoding: "utf8" }));
+  const issueResult = JSON.parse(execFileSync(HN_PATH, ["issue", "show", issueId, "--json"], { cwd: dir, encoding: "utf8" }));
   assert.equal(issueResult.ok, true);
   assert.match(JSON.stringify(issueResult.data), /Project created by Workbox/);
   assert.equal(readFileSync(join(dir, "README.md"), "utf8"), "# New Name\n\nProject details\n");

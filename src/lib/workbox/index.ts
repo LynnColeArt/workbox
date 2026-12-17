@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { HN_BIN } from "../hn/runner";
+import { hnBinary } from "../hn/runner";
 import { actorRefs, git, memoryRefs } from "../hn/gitread";
 import type { IndexOutcome } from "./db";
 import { readChain } from "./read";
@@ -73,7 +73,7 @@ function reconcileProject(
 
   const readRefs = () => new Map([...actorRefs(project.repoPath, true), ...memoryRefs(project.repoPath, true)]);
   const refs = readRefs();
-  const selection = spawnSync(HN_BIN, ["log", "--visible", "--json"], {
+  const selection = spawnSync(hnBinary(), ["log", "--visible", "--json"], {
     cwd: project.repoPath, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 15_000,
   });
   let visible: Set<string> | null = null;

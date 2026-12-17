@@ -7,7 +7,19 @@ import type { Envelope } from "./types";
  * open, run execute, …) still speak prose with exit codes as the success
  * contract — the adapter accepts both, and never parses prose for identity.
  */
-export const HN_BIN = process.env.WORKBOX_HN_BIN ?? "/tmp/hn";
+/**
+ * Resolve the Hubnot binary path. The resolution is fail-closed: there is no
+ * implicit fallback, so every caller names the contract when the variable is
+ * absent (the retired `/tmp/hn` default silently pinned deployments to
+ * whatever binary happened to sit in that directory).
+ */
+export function hnBinary(): string {
+  const bin = process.env.WORKBOX_HN_BIN;
+  if (!bin) {
+    throw new Error("WORKBOX_HN_BIN is required: point it at the Hubnot binary (docs/development-and-acceptance.md).");
+  }
+  return bin;
+}
 
 const SPAWN_TIMEOUT_MS = 30_000;
 
@@ -38,7 +50,7 @@ export async function runHn(
       }
       Object.assign(env, { GIT_NO_REPLACE_OBJECTS: "1", GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "", GIT_OPTIONAL_LOCKS: "0" });
     }
-    const child = spawn(HN_BIN, args, {
+    const child = spawn(hnBinary(), args, {
       cwd: repoPath,
       timeout: timeoutMs,
       env,

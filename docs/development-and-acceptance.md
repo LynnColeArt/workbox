@@ -18,7 +18,7 @@ Scope: first-party development workflow, supported commands, and the acceptance 
 
 | Variable | Used by | Meaning |
 | --- | --- | --- |
-| `WORKBOX_HN_BIN` | test suites (for example `tests/collaboration-native.test.ts`), `src/lib/hn/runner.ts` | Hubnot binary path. Native suites skip when it is unset and `/tmp/hn` is missing. |
+| `WORKBOX_HN_BIN` | test suites (for example `tests/collaboration-native.test.ts`), `src/lib/hn/runner.ts` | Hubnot binary path; required. Native suites skip when it is unset. |
 | `WORKBOX_DB_PATH` | `src/lib/workbox/db.ts` consumers (for example `scripts/activity-proof.ts`) | Index database path; defaults to `.workbox/index.db`. |
 | `WORKBOX_PROJECTS_ROOT` | `src/lib/workbox/discover.ts` | Projects root scanned for Hubnot repositories; default `<cwd>/projects`. Skip and naming overrides come from `workbox.registry.json`. |
 | `WORKBOX_MARKDOWN_PARITY_TEST`, `WORKBOX_ISSUES_PARITY_TEST`, `WORKBOX_COLLABORATION_JOURNEYS_TEST` | parity suites | Enable the browser and MCP parity suites. |

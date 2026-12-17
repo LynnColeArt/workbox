@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { runHn } from "../hn/runner";
+import { capability } from "../hn/consumer";
 import { openDb } from "./db";
 import { indexProject } from "./index";
 import { proposalDetailHref } from "./proposal-detail";
@@ -20,9 +21,6 @@ const unavailable = {
 const actorId = z.string().regex(/^[a-f0-9]{64}$/);
 const objectId = z.string().refine(isGitObjectId);
 const baseSchema = z.object({ branch: z.string().min(1).max(1024), commit: objectId });
-const capabilitySchema = z.object({ capabilities: z.object({
-  "native.proposal-publication": z.object({ version: z.literal(1) }),
-}) });
 const receiptSchema = z.object({
   id: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   actor: actorId,
@@ -50,9 +48,8 @@ async function native(repoPath: string, args: string[]) {
 }
 
 export async function settingsProposalAccess(repoPath: string) {
-  const discovery = await native(repoPath, ["capabilities", "--json"]);
-  if (!discovery || discovery.exitCode !== 0 || !discovery.envelope.ok ||
-      !capabilitySchema.safeParse(discovery.envelope.data).success) {
+  const gated = await capability(repoPath, "native.proposal-publication");
+  if (!gated.supported) {
     return { ...unavailable, actor: null };
   }
   const identity = await native(repoPath, ["identity", "show", "--json"]);
