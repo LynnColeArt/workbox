@@ -27,6 +27,41 @@ export interface IssueCommentRow {
   timestamp: string | null;
 }
 
+/** The memory projection row, as the local read model serves it. */
+export interface MemoryRowLike {
+  memory_id: string;
+  actor: string;
+  stream: string;
+  sequence: string | null;
+  timestamp: string | null;
+  kind: string;
+  content: string;
+  anchor_commit: string | null;
+  applicability: string | null;
+  handoff_json: string | null;
+  verified: number;
+  actorName: string;
+}
+
+export interface MemoryPageLike {
+  items: MemoryRowLike[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface FeedEntryLike {
+  eventId: string;
+  projectId: string;
+  projectName: string;
+  kind: string;
+  actorName: string;
+  summary: string;
+  timestamp: string | null;
+  verified: boolean;
+}
+
 export interface DataPlane {
   listProjects(): Promise<ProjectSummary[]>;
   getProject(projectId: string): Promise<ProjectSummary | null>;
@@ -36,6 +71,8 @@ export interface DataPlane {
   listIssues(projectId: string): Promise<IssueListItem[]>;
   getIssue(projectId: string, issueId: string): Promise<IssueDetail | null>;
   issueComments(projectId: string, issueId: string): Promise<IssueCommentRow[]>;
+  listMemories(projectId: string, page: number): Promise<MemoryPageLike>;
+  listActivity(projectId: string, limit: number): Promise<FeedEntryLike[]>;
 }
 
 export type DataPlaneMode = "local" | "region";

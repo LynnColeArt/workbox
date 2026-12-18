@@ -40,6 +40,9 @@ test("region driver projects through the seam, reads identically and survives wi
   const opened = JSON.parse(execFileSync(process.env.WORKBOX_HN_BIN!,
     ["issue", "open", "--input", statePath, "--json"], { cwd: repoPath, encoding: "utf8" }));
   assert.equal(opened.ok, true, JSON.stringify(opened));
+  execFileSync(process.env.WORKBOX_HN_BIN!,
+    ["memory", "record", "--kind", "handoff", "--at", "HEAD", "--applies", "descendants",
+      "--content", "region e2e handoff body"], { cwd: repoPath, encoding: "utf8" });
 
   const plane = await openDataPlane({ WORKBOX_MODE: "region", WORKBOX_REGION_ENDPOINT: e2e });
   const project = { id: "region-fixture", name: "Region Fixture", description: "", repoPath };
@@ -55,6 +58,18 @@ test("region driver projects through the seam, reads identically and survives wi
   assert.deepEqual(byTitle.metadata, state.metadata);
   const detail = await plane.getIssue(project.id, byTitle.issueId);
   assert.ok(detail && detail.body === state.body);
+
+  // Memories and activity ride the region model with the same shapes.
+  const memories = await plane.listMemories(project.id, 1);
+  const handoff = memories.items.find((row) => row.memory_id !== undefined
+    && String(row.content).includes("region e2e handoff"));
+  assert.ok(handoff, JSON.stringify(memories.items));
+  assert.equal(handoff!.kind, "handoff");
+  assert.equal(handoff!.verified, 1);
+  const activity = await plane.listActivity(project.id, 20);
+  assert.ok(activity.length >= 1, JSON.stringify(activity));
+  assert.ok(activity.every((row) => row.projectId === project.id));
+  assert.ok(activity.some((row) => row.kind.startsWith("issue.")));
 
   // Wipe-and-rebuild: delete the tables, project again, expect identical reads.
   await plane.wipe();

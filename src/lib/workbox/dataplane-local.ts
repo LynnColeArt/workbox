@@ -1,7 +1,8 @@
 import { openDb } from "./db";
 import { ensureProject, indexProject } from "./index";
-import { getIssue, getProject, issueComments, listIssues, listProjects, type IssueDetail, type IssueListItem, type ProjectSummary } from "./queries";
-import type { DataPlane, IssueCommentRow, ReindexReport } from "./dataplane";
+import { getIssue, getProject, issueComments, listIssues, listProjects, recentActivity, type IssueDetail, type IssueListItem, type ProjectSummary } from "./queries";
+import { readMemories } from "./memories";
+import type { DataPlane, FeedEntryLike, IssueCommentRow, MemoryPageLike, MemoryRowLike, ReindexReport } from "./dataplane";
 
 /**
  * The local driver: the current behavior, one call deep. Every method is a
@@ -56,6 +57,25 @@ export class LocalDataPlane implements DataPlane {
     using db = openDb();
     return Promise.resolve(issueComments(db, projectId, issueId).map(({ eventId, actor, body, timestamp }) => ({
       eventId, actor, body, timestamp,
+    })));
+  }
+
+  listMemories(projectId: string, page: number): Promise<MemoryPageLike> {
+    using db = openDb();
+    const result = readMemories(db, projectId, page);
+    return Promise.resolve({
+      items: result.items as unknown as MemoryRowLike[],
+      page: result.page, pageSize: result.pageSize, total: result.total, totalPages: result.totalPages,
+    });
+  }
+
+  listActivity(projectId: string, limit: number): Promise<FeedEntryLike[]> {
+    using db = openDb();
+    const rows = recentActivity(db, limit, projectId);
+    return Promise.resolve(rows.map((row) => ({
+      eventId: row.eventId, projectId: row.projectId, projectName: row.projectName,
+      kind: row.kind, actorName: row.actorName, summary: row.summary,
+      timestamp: row.timestamp, verified: row.verified,
     })));
   }
 }
