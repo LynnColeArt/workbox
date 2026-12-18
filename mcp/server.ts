@@ -3,6 +3,8 @@ import { applyProposalMaintenance } from "../src/lib/workbox/proposal-maintenanc
 import { listArtifacts, showArtifact } from "../src/lib/workbox/artifacts";
 import { recallMemories, grepMemories } from "../src/lib/workbox/memory-recall";
 import { listProjectItems, listProjectRecords, showProjectRecord } from "../src/lib/workbox/project-records";
+import { readGovernance, signerRoles, contributionQueue, type FullPolicy } from "../src/lib/workbox/governance";
+import { readPinnedTree, readPinnedBlob, resolveCodeRevision } from "../src/lib/workbox/repo";
 import { nativeInline } from "../src/lib/workbox/native-inline";
 import { proposalStatusForProject, proposalStatusTool } from "./proposal-status";
 import { automaticCheckTool, automaticChecksForProject } from "./proposal-checks";
@@ -350,6 +352,40 @@ async function toolProjectItems(args: Json): Promise<Json> {
   ));
 }
 
+async function toolPolicy(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const revision = resolveCodeRevision(selected.repoPath);
+  if (!revision) return { error: "not_found", message: "The repository has no readable revision." };
+  const snapshot = await readGovernance(
+    selected.repoPath, revision.commit,
+    (repoPath, sha, size, cap) => readPinnedBlob(repoPath, sha, size, cap),
+    (repoPath, commit, path) => readPinnedTree(repoPath, commit, path),
+  );
+  return { ...snapshot } as unknown as Json;
+}
+
+async function toolIdentity(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const revision = resolveCodeRevision(selected.repoPath);
+  let policy: FullPolicy | null = null;
+  if (revision) {
+    const snapshot = await readGovernance(
+      selected.repoPath, revision.commit,
+      (repoPath, sha, size, cap) => readPinnedBlob(repoPath, sha, size, cap),
+      (repoPath, commit, path) => readPinnedTree(repoPath, commit, path),
+    );
+    policy = (snapshot.policy as FullPolicy) ?? null;
+  }
+  const roles = await signerRoles(selected.repoPath, policy);
+  return roles as unknown as Json;
+}
+
+async function toolContributionQueue(args: Json): Promise<Json> {
+  const selected = requireProject(String(args.project));
+  const queue = await contributionQueue(selected.repoPath);
+  return queue as unknown as Json;
+}
+
 async function toolIssue(args: Json): Promise<Json> {
   const project = requireProject(String(args.project));
   const number = Number(args.number);
@@ -579,6 +615,33 @@ const TOOLS = [
     },
   },
   {
+    name: "workbox_policy",
+    description: "Read the complete governance policy of a project: every hn.policy/0 section (proposals, pipelines, memory, protectedChecks, automerge, audits, contributions), present or absent, at the current revision.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_identity",
+    description: "Read the active signing identity and its governance roles (maintainer, trusted reviewer, memory-trusted) against the project policy.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
+    name: "workbox_contribution_queue",
+    description: "Read the contribution intake queue: pending submissions when the moderation authority is configured, or its disabled state.",
+    inputSchema: {
+      type: "object",
+      properties: { project: { type: "string" } },
+      required: ["project"], additionalProperties: false,
+    },
+  },
+  {
     name: "workbox_create_issue",
     description: "Create a signed issue in a project (goes through the real hubnot CLI; signature applied by the project's identity). Returns the new stable number.",
     inputSchema: {
@@ -778,6 +841,9 @@ const HANDLERS: Record<string, (args: Json) => Promise<unknown>> = {
   workbox_project_records: (a) => toolProjectRecords(a),
   workbox_project_record: (a) => toolProjectRecord(a),
   workbox_project_items: (a) => toolProjectItems(a),
+  workbox_policy: (a) => toolPolicy(a),
+  workbox_identity: (a) => toolIdentity(a),
+  workbox_contribution_queue: (a) => toolContributionQueue(a),
   workbox_create_issue: (a) => toolCreateIssue(a),
   workbox_comment_issue: (a) => toolCommentIssue(a),
   workbox_memories: (a) => toolMemories(a),

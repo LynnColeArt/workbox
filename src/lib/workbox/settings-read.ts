@@ -82,12 +82,12 @@ const policyActor = z.string().regex(/^[a-f0-9]{64}$/);
 const policySchema = z.object({
   version: z.literal("hn.policy/0"),
   maintainers: z.array(policyActor).min(1),
-  proposals: z.object({ requiredAccepts: z.number().int().positive() }),
+  proposals: z.object({ requiredAccepts: z.number().int().positive() }).passthrough(),
   pipelines: z.record(z.string(), z.object({
     requiredResults: z.number().int().positive().max(64),
     trustedRunners: z.array(policyActor),
-  })).nullish(),
-});
+  }).passthrough()).nullish(),
+}).passthrough().nullish();
 
 async function readPinnedPolicy(repoPath: string, id: string, revision: CodeRevision, tree: ReturnType<typeof readPinnedTree>, run: typeof runHn): Promise<PolicyContext> {
   const unavailable: PolicyContext = { state: "unavailable", href: null, thresholds: {} };
@@ -111,7 +111,8 @@ async function readPinnedPolicy(repoPath: string, id: string, revision: CodeRevi
   } catch {
     return { ...unavailable, href };
   }
-  const thresholds = Object.fromEntries(Object.entries(parsed.pipelines ?? {}).map(([name, rule]) => [name, rule.requiredResults]));
+  const thresholds = Object.fromEntries(Object.entries(parsed?.pipelines ?? {})
+    .map(([name, rule]) => [name, rule.requiredResults ?? 1]));
   return { state: "ready", href, thresholds };
 }
 
