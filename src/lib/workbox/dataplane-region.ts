@@ -2,11 +2,12 @@ import { openDb } from "./db";
 import { ensureProject, indexProject } from "./index";
 import type { IndexOutcome } from "./db";
 import { projectSummaryColumns, issueNativeState, type IssueDetail, type IssueListItem, type ProjectSummary } from "./queries";
+import { workboxPageSize } from "./list-settings";
 import {
   deleteTable, ensureTable, listTableNames, putRow, queryRows, sortKeyForNumber,
   type RegionEndpoint,
 } from "../region/ddb";
-import type { DataPlane, IssueCommentRow, ReindexReport } from "./dataplane";
+import type { DataPlane, FeedEntryLike, IssueCommentRow, MemoryPageLike, ReindexReport } from "./dataplane";
 
 /**
  * The region driver: the same projection engine running on a disposable
@@ -25,6 +26,8 @@ export interface RegionTables {
   events: string;
   issues: string;
   comments: string;
+  memories: string;
+  activity: string;
 }
 
 export const REGION_TABLES: RegionTables = {
@@ -32,6 +35,8 @@ export const REGION_TABLES: RegionTables = {
   events: "wb_events",
   issues: "wb_issues",
   comments: "wb_issue_comments",
+  memories: "wb_memories",
+  activity: "wb_activity",
 };
 
 const tableKeys = { hash: "pk", range: "sk" };
@@ -149,6 +154,31 @@ export class RegionDataPlane implements DataPlane {
         stored += 1;
       }
     }
+    const memoryRows = db
+      .prepare(`SELECT m.*, COALESCE(a.display_name, substr(m.actor, 1, 12)) AS actor_name
+                FROM memories m LEFT JOIN actors a ON a.project_id = m.project_id AND a.fingerprint = m.actor
+                WHERE m.project_id = ?`).all(projectId) as Array<Record<string, string | number>>;
+    for (const row of memoryRows) {
+      await putRow(this.region, this.tables.memories, {
+        pk: projectId,
+        sk: `${String(row.timestamp ?? "0000")}:${String(row.memory_id)}`,
+        payload: JSON.stringify(row),
+      });
+      stored += 1;
+    }
+    const activityRows = db
+      .prepare(`SELECT a.*, p.name AS project_name
+                FROM activity a JOIN projects p ON p.id = a.project_id
+                JOIN events e ON e.project_id = a.project_id AND e.event_id = a.event_id AND e.verified = 1
+                WHERE a.project_id = ?`).all(projectId) as Array<Record<string, string | number>>;
+    for (const row of activityRows) {
+      await putRow(this.region, this.tables.activity, {
+        pk: projectId,
+        sk: `${String(row.timestamp ?? "0000").slice(0, 26).padEnd(26, " ")}:${String(row.event_id)}`,
+        payload: JSON.stringify(row),
+      });
+      stored += 1;
+    }
     return stored;
   }
 
@@ -209,6 +239,52 @@ export class RegionDataPlane implements DataPlane {
         actor: String(payload.actor),
         body: String(payload.body),
         timestamp: asTextOrNull(payload.timestamp),
+      }));
+  }
+
+  async listMemories(projectId: string, page: number): Promise<MemoryPageLike> {
+    const pageSize = workboxPageSize();
+    const rows = await queryRows(this.region, this.tables.memories, { hash: "pk", hashValue: projectId });
+    const items = rows
+      .map((row) => safePayload(row.payload))
+      .filter((payload): payload is Record<string, unknown> => payload !== null && Number(payload.verified) === 1)
+      .sort((a, b) => String(b.timestamp ?? "").localeCompare(String(a.timestamp ?? "")))
+      .map((payload) => ({
+        memory_id: String(payload.memory_id),
+        actor: String(payload.actor),
+        stream: String(payload.stream ?? ""),
+        sequence: asTextOrNull(payload.sequence),
+        timestamp: asTextOrNull(payload.timestamp),
+        kind: String(payload.kind),
+        content: String(payload.content),
+        anchor_commit: asTextOrNull(payload.anchor_commit),
+        applicability: asTextOrNull(payload.applicability),
+        handoff_json: asTextOrNull(payload.handoff_json),
+        verified: Number(payload.verified ?? 0),
+        actorName: String(payload.actor_name ?? String(payload.actor).slice(0, 12)),
+      }));
+    const totalPages = Math.ceil(items.length / pageSize);
+    const safePage = Number.isSafeInteger(page) && page > 0 ? Math.min(page, Math.max(1, totalPages)) : 1;
+    return {
+      items: items.slice((safePage - 1) * pageSize, safePage * pageSize),
+      page: safePage, pageSize, total: items.length, totalPages,
+    };
+  }
+
+  async listActivity(projectId: string, limit: number): Promise<FeedEntryLike[]> {
+    const rows = await queryRows(this.region, this.tables.activity, { hash: "pk", hashValue: projectId, reverse: true });
+    return rows.slice(0, Math.max(0, limit))
+      .map((row) => safePayload(row.payload))
+      .filter((payload): payload is Record<string, unknown> => payload !== null)
+      .map((payload) => ({
+        eventId: String(payload.event_id),
+        projectId: String(payload.project_id ?? projectId),
+        projectName: String(payload.project_name ?? ""),
+        kind: String(payload.kind),
+        actorName: String(payload.actor_name ?? ""),
+        summary: String(payload.summary ?? ""),
+        timestamp: asTextOrNull(payload.timestamp),
+        verified: true,
       }));
   }
 }
