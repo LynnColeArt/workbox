@@ -3,6 +3,7 @@ import Link from "next/link";
 import { openDb } from "@/lib/workbox/db";
 import { getProject } from "@/lib/workbox/queries";
 import { listPipelines } from "@/lib/workbox/ci";
+import { hasPullRequestSurface } from "@/lib/workbox/project-surfaces";
 
 export const instant = false;
 
@@ -38,6 +39,7 @@ export default async function ProjectLayout({
   const memoryCount = Number(
     (db.prepare("SELECT COUNT(*) AS n FROM memories WHERE project_id = ?").get(id) as { n: number }).n);
   const pipelines = listPipelines(p.repoPath);
+  const githubPrs = hasPullRequestSurface(p.repoPath);
 
   return (
     <div>
@@ -48,7 +50,7 @@ export default async function ProjectLayout({
         <h1 className="text-xl font-semibold">{p.name}</h1>
         <p className="wb-muted text-sm mb-4">{p.description}</p>
         <nav aria-label="Repository" className="flex flex-wrap gap-1 border-b" style={{ borderColor: "var(--wb-border)" }}>
-          {TABS.map((t) => {
+          {TABS.filter((t) => t.key !== "pull-requests" || githubPrs).map((t) => {
             const href = `/p/${id}/${t.key}`;
             const badge =
               t.key === "issues" ? (openIssues > 0 ? String(openIssues) : null)
